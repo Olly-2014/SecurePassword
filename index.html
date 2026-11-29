@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#05060a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SecurePassword">
+<title>SecurePassword</title>
+<style>
+:root{
+  --bg:#05060a;--tx:#f5f7ff;--tx2:rgba(235,240,255,.62);--tx3:rgba(235,240,255,.38);
+  --c:#64d2ff;--blue:#4f8cff;--r:28px;
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);overscroll-behavior:none}
+body{overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:radial-gradient(120% 80% at 50% 0%,#0d1230 0%,#05060a 60%)}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;will-change:transform}
+.b1{width:340px;height:340px;background:#3b5bff;top:-80px;left:-90px;animation:f1 22s ease-in-out infinite alternate}
+.b2{width:300px;height:300px;background:#8a3cff;top:35%;right:-120px;animation:f2 26s ease-in-out infinite alternate}
+.b3{width:320px;height:320px;background:#0fb9a6;bottom:-100px;left:10%;animation:f3 30s ease-in-out infinite alternate;opacity:.4}
+@keyframes f1{to{transform:translate(120px,160px) scale(1.2)}}
+@keyframes f2{to{transform:translate(-140px,-120px) scale(.9)}}
+@keyframes f3{to{transform:translate(160px,-140px) scale(1.15)}}
+
+/* Liquid Glass */
+.glass{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.04));
+  -webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);
+  border:1px solid rgba(255,255,255,.15);border-radius:var(--r);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.05),inset 1px 0 0 rgba(255,255,255,.08),0 14px 44px rgba(0,0,0,.38)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 60% at 15% -10%,rgba(255,255,255,.22),transparent 55%)}
+.glass>*{position:relative}
+
+#app{position:relative;z-index:1;max-width:540px;margin:0 auto;min-height:100%;padding:calc(18px + var(--safe-t)) 16px calc(112px + var(--safe-b))}
+.hide{display:none!important}
+h1{font-size:30px;letter-spacing:-.02em;margin:6px 4px 2px;font-weight:700}
+.sub{margin:0 4px 16px;color:var(--tx2);font-size:15px}
+.card{padding:18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx2);font-weight:600}
+.row{display:flex;align-items:center;gap:10px}
+.sp{justify-content:space-between}
+.muted{color:var(--tx2)}.small{font-size:13px}
+
+/* inputs */
+.field{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:0 6px 0 16px;height:54px;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.35);transition:border-color .2s}
+.field:focus-within{border-color:rgba(120,170,255,.7)}
+.field input,.field textarea{flex:1;min-width:0;background:none;border:0;outline:0;font-size:17px;height:100%}
+.field input::placeholder,.field textarea::placeholder{color:var(--tx3)}
+.field.mono input{font-family:ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.02em}
+label.l{display:block;margin:12px 4px 6px;font-size:13px;color:var(--tx2)}
+.ib{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:var(--tx2);transition:background .2s,transform .15s}
+.ib:active{transform:scale(.9);background:rgba(255,255,255,.12)}
+.ib svg{width:20px;height:20px}
+
+.btn{height:50px;padding:0 20px;border-radius:18px;font-weight:600;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(0,0,0,.25);transition:transform .15s,filter .2s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(180deg,#6aa4ff,#3d6fff);border-color:rgba(160,200,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 24px rgba(61,111,255,.45)}
+.btn.dng{color:#ff6b61}
+.btn.full{width:100%}.btn.sm{height:40px;padding:0 14px;font-size:14px;border-radius:14px}
+.btn svg{width:18px;height:18px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+/* gauge */
+.gwrap{display:flex;align-items:center;gap:18px}
+.gauge{position:relative;width:128px;height:128px;flex:none}
+.gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-width:10;stroke-linecap:round}
+.gauge .tr{stroke:rgba(255,255,255,.1)}
+.gauge .pr{stroke:var(--c);transition:stroke-dashoffset .5s cubic-bezier(.3,.9,.3,1),stroke .4s;filter:drop-shadow(0 0 8px var(--c))}
+.gnum{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.gnum b{font-size:30px;letter-spacing:-.03em}.gnum span{font-size:12px;color:var(--tx2)}
+.verdict{font-size:24px;font-weight:700;color:var(--c);transition:color .4s;letter-spacing:-.02em}
+.segs{display:flex;gap:5px;margin-top:10px}
+.segs i{flex:1;height:6px;border-radius:6px;background:rgba(255,255,255,.1);transition:background .4s,box-shadow .4s}
+.segs i.on{background:var(--c);box-shadow:0 0 10px var(--c)}
+
+.times{display:grid;gap:8px}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05)}
+.trow span{font-size:14px;color:var(--tx2)}.trow b{font-size:15px;text-align:right}
+
+.leak{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:rgba(255,255,255,.05);font-size:15px}
+.leak svg{width:22px;height:22px;flex:none}
+.leak.ok{color:#30d158}.leak.bad{color:#ff6b61}.leak.load{color:var(--tx2)}.leak.err{color:#ffd60a}
+
+.issues{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.issues li{display:flex;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);font-size:14.5px;line-height:1.35}
+.issues li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:#ffd60a;box-shadow:0 0 8px #ffd60a}
+.issues li.g::before{background:#ff453a;box-shadow:0 0 8px #ff453a}
+.issues li.o::before{background:#30d158;box-shadow:0 0 8px #30d158}
+.issues b{color:#fff}
+
+/* tabs */
+.tabbar{position:fixed;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);z-index:20;display:flex;gap:2px;padding:6px;border-radius:34px;width:min(calc(100% - 28px),500px)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;border-radius:28px;color:var(--tx2);font-size:10.5px;font-weight:600;transition:background .25s,color .25s}
+.tab svg{width:23px;height:23px}
+.tab.active{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+
+/* generator */
+.out{padding:16px;border-radius:18px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:19px;word-break:break-all;line-height:1.45;min-height:64px}
+.seg2{display:flex;padding:4px;border-radius:16px;background:rgba(0,0,0,.28);gap:4px;margin-bottom:14px}
+.seg2 button{flex:1;height:38px;border-radius:12px;font-weight:600;font-size:14px;color:var(--tx2);transition:all .25s}
+.seg2 button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;background:rgba(255,255,255,.14);outline:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:linear-gradient(180deg,#fff,#d6e2ff);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff}
+.sw{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+.sw input{display:none}
+.sw .tg{width:52px;height:31px;border-radius:20px;background:rgba(255,255,255,.16);position:relative;transition:background .25s;flex:none}
+.sw .tg::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .25s}
+.sw input:checked+.tg{background:#30d158}.sw input:checked+.tg::after{transform:translateX(21px)}
+
+/* vault */
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.chip{flex:none;padding:10px 14px;border-radius:18px;font-size:13px;color:var(--tx2)}
+.chip b{display:block;font-size:22px;color:var(--tx);letter-spacing:-.02em}
+.chip.w b{color:#ff9f0a}.chip.d b{color:#ffd60a}.chip.l b{color:#ff453a}
+.item{padding:14px 16px;margin-bottom:10px;border-radius:24px}
+.item .t{font-weight:650;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 10px currentColor;background:currentColor}
+.pw{font-family:ui-monospace,Menlo,monospace;font-size:15px;color:var(--tx2);word-break:break-all}
+.tag{font-size:11px;padding:3px 8px;border-radius:10px;background:rgba(255,69,58,.18);color:#ff6b61;font-weight:600}
+.tag.y{background:rgba(255,214,10,.16);color:#ffd60a}
+.fab{position:fixed;right:max(22px,calc(50% - 248px));bottom:calc(104px + var(--safe-b));z-index:15;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(180deg,#6aa4ff,#3d6fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 28px rgba(61,111,255,.55)}
+.fab svg{width:28px;height:28px}
+.empty{text-align:center;padding:40px 20px;color:var(--tx2)}
+.empty svg{width:54px;height:54px;opacity:.5;margin-bottom:8px}
+
+/* sheet */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;animation:fi .25s}
+.sheet{width:min(100%,540px);max-height:92vh;overflow-y:auto;border-radius:34px 34px 0 0;padding:20px 18px calc(24px + var(--safe-b));background:linear-gradient(160deg,rgba(40,48,90,.85),rgba(14,16,32,.92));animation:su .35s cubic-bezier(.2,.9,.3,1)}
+.grab{width:42px;height:5px;border-radius:5px;background:rgba(255,255,255,.3);margin:-6px auto 14px}
+@keyframes fi{from{opacity:0}}@keyframes su{from{transform:translateY(60px);opacity:0}}
+
+/* hist */
+.chart{width:100%;height:150px}
+.hi{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
+.hi:last-child{border:0}
+
+/* auth */
+#auth{position:relative;z-index:2;max-width:440px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:30px 18px}
+.logo{width:84px;height:84px;margin:0 auto 14px;border-radius:26px;display:grid;place-items:center;padding:0}
+.logo svg{width:44px;height:44px}
+.err{color:#ff6b61;font-size:14px;min-height:20px;margin:10px 4px 0}
+.msg{color:#30d158}
+.link{color:#8fb4ff;font-size:14px;padding:6px}
+
+#toast{position:fixed;left:50%;top:calc(14px + var(--safe-t));transform:translate(-50%,-90px);z-index:99;padding:12px 20px;border-radius:24px;font-size:14.5px;font-weight:600;transition:transform .4s cubic-bezier(.2,.9,.3,1);max-width:calc(100% - 30px);text-align:center}
+#toast.show{transform:translate(-50%,0)}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div id="toast" class="glass"></div>
+
+<!-- AUTH -->
+<div id="auth">
+  <div class="glass logo" id="logo"></div>
+  <h1 style="text-align:center;font-size:34px">SecurePassword</h1>
+  <p class="sub" style="text-align:center">Controlla, genera e conserva le tue password.</p>
+  <div class="glass card" style="padding:20px">
+    <div class="seg2">
+      <button class="on" data-act="auth-mode" data-m="login">Accedi</button>
+      <button data-act="auth-mode" data-m="register">Registrati</button>
+    </div>
+    <label class="l" style="margin-top:0">Email</label>
+    <div class="field"><input id="a-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="nome@email.it"></div>
+    <label class="l">Password</label>
+    <div class="field"><input id="a-pass" type="password" autocomplete="current-password" placeholder="La tua password">
+      <button class="ib" data-act="toggle-pw" data-target="a-pass" aria-label="Mostra"></button></div>
+    <div id="a-meter" class="segs hide"></div>
+    <div id="a-err" class="err"></div>
+    <div id="a-note" class="muted small hide" style="margin:6px 4px 10px;line-height:1.4"></div>
+    <button id="a-go" class="btn pri full" style="margin-top:6px" data-act="auth-go">Accedi</button>
+    <div style="text-align:center;margin-top:8px"><button class="link" id="a-forgot" data-act="forgot">Password dimenticata?</button></div>
+    <div style="text-align:center"><button class="link" data-act="offline">Continua senza account</button></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hide">
+
+  <section id="v-check">
+    <h1>Controllo</h1><p class="sub">Quanto regge davvero la tua password?</p>
+    <div class="glass card">
+      <div class="field mono"><input id="c-in" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Scrivi o incolla una password">
+        <button class="ib" data-act="toggle-pw" data-target="c-in" aria-label="Mostra"></button>
+        <button class="ib" data-act="c-clear" aria-label="Pulisci" id="c-x"></button></div>
+      <div id="c-res" class="hide" style="margin-top:18px">
+        <div class="gwrap">
+          <div class="gauge"><svg viewBox="0 0 128 128"><circle class="tr" cx="64" cy="64" r="54"/><circle class="pr" id="g-pr" cx="64" cy="64" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/></svg>
+            <div class="gnum"><b id="g-bits">0</b><span>bit</span></div></div>
+          <div style="flex:1;min-width:0"><div class="verdict" id="g-v">—</div><div class="muted small" id="g-sub"></div><div class="segs" id="g-segs"></div></div>
+        </div>
+      </div>
+      <div id="c-empty" class="muted small" style="margin:14px 4px 0">La password resta sul tuo dispositivo. Solo per la verifica leak escono i primi 5 caratteri di un hash.</div>
+    </div>
+    <div id="c-more" class="hide">
+      <div class="glass card"><h3>Tempo per indovinarla</h3><div class="times" id="c-times"></div></div>
+      <div class="glass card"><h3>Verifica leak</h3><div id="c-leak"></div></div>
+      <div class="glass card"><h3>Cosa non va</h3><ul class="issues" id="c-issues"></ul></div>
+      <div class="glass card"><h3>Salva</h3>
+        <div class="field"><input id="c-label" maxlength="100" placeholder="Etichetta (es. Instagram)"></div>
+        <div class="row" style="margin-top:12px;flex-wrap:wrap">
+          <button class="btn pri" style="flex:1" data-act="c-to-vault">Nella cassaforte</button>
+          <button class="btn" style="flex:1" data-act="c-to-hist">Solo analisi</button></div>
+        <div class="muted small" style="margin:10px 4px 0">«Solo analisi» salva punteggio e problemi, non la password.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-gen" class="hide">
+    <h1>Generatore</h1><p class="sub">Password forti, create sul tuo dispositivo.</p>
+    <div class="glass card">
+      <div class="seg2"><button class="on" data-act="g-mode" data-m="phrase">Passphrase</button><button data-act="g-mode" data-m="random">Casuale</button></div>
+      <div class="out" id="g-out"></div>
+      <div class="row sp" style="margin-top:10px"><span class="muted small" id="g-ent"></span><span class="verdict small" id="g-lab" style="font-size:15px"></span></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn pri" style="flex:1" data-act="g-new"><span id="ic-refresh"></span>Genera</button>
+        <button class="btn" style="flex:1" data-act="g-copy"><span id="ic-copy"></span>Copia</button>
+        <button class="btn" data-act="g-check" aria-label="Analizza"><span id="ic-shield"></span></button>
+      </div>
+    </div>
+    <div class="glass card" id="g-opts"></div>
+  </section>
+
+  <section id="v-vault" class="hide">
+    <h1>Cassaforte</h1><p class="sub">Le tue password, sincronizzate su ogni dispositivo.</p>
+    <div class="chips" id="v-chips"></div>
+    <div class="field" style="margin-bottom:14px"><span id="ic-search" class="muted"></span><input id="v-q" placeholder="Cerca" autocomplete="off"></div>
+    <div class="row" style="margin-bottom:14px"><button class="btn sm" data-act="leak-all" id="b-leakall">Controlla leak di tutte</button></div>
+    <div id="v-list"></div>
+    <button class="fab" data-act="new-voce" aria-label="Nuova"></button>
+  </section>
+
+  <section id="v-hist" class="hide">
+    <h1>Cronologia</h1><p class="sub">Le analisi che hai salvato.</p>
+    <div class="glass card"><h3>Andamento (bit)</h3><div id="h-chart"></div></div>
+    <div class="glass card" id="h-list"></div>
+  </section>
+
+  <section id="v-prof" class="hide">
+    <h1>Profilo</h1><p class="sub" id="p-mail"></p>
+    <div class="glass card"><h3>Impostazioni</h3>
+      <label class="sw"><span>Verifica leak automatica<br><span class="muted small">Invia 5 caratteri di un hash a Have I Been Pwned</span></span><input type="checkbox" id="p-leak"><i class="tg"></i></label>
+    </div>
+    <div class="glass card"><h3>Cambia password account</h3>
+      <div class="field"><input id="p-new" type="password" autocomplete="new-password" placeholder="Nuova password (min. 8)"></div>
+      <button class="btn full" style="margin-top:12px" data-act="change-pw">Aggiorna</button>
+    </div>
+    <div class="glass card"><h3>Account</h3>
+      <button class="btn full" data-act="logout">Esci</button>
+      <button class="btn dng full" style="margin-top:10px" data-act="wipe">Elimina tutti i miei dati</button>
+      <div class="muted small" style="margin:10px 4px 0">Cancella cassaforte e cronologia. L'eliminazione dell'account stesso si fa dal pannello Supabase.</div>
+    </div>
+  </section>
+
+  <nav class="tabbar glass" id="tabbar"></nav>
+</div>
+
+<div id="sheet-root"></div>
+
+<script type="module">
+const SB_URL='https://hjmsahohhfwpdvuuwsvf.supabase.co';
+const SB_KEY='sb_publishable_47n0DORhEnDJRNo35QsrUQ_FXVUGNzz';
+let sb=null;
+try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');sb=createClient(SB_URL,SB_KEY);}catch(e){sb=null}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- icone ---------- */
+const P=(d,extra='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const IC={
+  shield:P('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>'),
+  key:P('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>'),
+  wand:P('<path d="M5 19L17 7M14 4l1-2M19 9l2-1M16 3.5v0M20 4l-1 1M9 3v3M3 9h3"/><path d="M15 5l4 4"/>'),
+  vault:P('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="3.2"/><path d="M12 8.8V6.5M12 17.5v-2.3M8.8 12H6.5M17.5 12h-2.3"/>'),
+  clock:P('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  user:P('<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>'),
+  eye:P('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  eyeoff:P('<path d="M3 3l18 18M10.6 5.1A10 10 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.3 4.3M6.6 6.6A16.5 16.5 0 002 12s3.5 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/>'),
+  copy:P('<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V6a2 2 0 012-2h9"/>'),
+  plus:P('<path d="M12 5v14M5 12h14"/>','stroke-width="2.4"'),
+  trash:P('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/>'),
+  x:P('<path d="M6 6l12 12M18 6L6 18"/>'),
+  search:P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
+  check:P('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),
+  alert:P('<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18v.01"/>'),
+  refresh:P('<path d="M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5"/>'),
+  edit:P('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>'),
+  lock:P('<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/>')
+};
+$('#logo').innerHTML=IC.shield.replace('<svg','<svg style="color:#9cc2ff"');
+$('#ic-refresh').innerHTML=IC.refresh;$('#ic-copy').innerHTML=IC.copy;$('#ic-shield').innerHTML=IC.shield;$('#ic-search').innerHTML=IC.search;
+$('#c-x').innerHTML=IC.x;
+document.querySelector('.fab').innerHTML=IC.plus;
+document.querySelectorAll('[data-act=toggle-pw]').forEach(b=>b.innerHTML=IC.eye);
+
+/* ---------- dizionari ---------- */
+const COMMON=`password 123456 12345678 123456789 1234567890 qwerty qwertyuiop abc123 111111 000000 123123 654321 iloveyou admin administrator welcome letmein monkey dragon football baseball master login princess sunshine shadow superman michael charlie hello freedom whatever trustno1 passw0rd password1 password123 1234 12345 1q2w3e4r 1qaz2wsx zaq12wsx asdfgh asdfghjkl zxcvbnm qazwsx ciao ciao123 ciaociao amore tiamo tiamo123 forzaitalia italia italia90 roma milan inter juve juventus napoli lazio fiorentina torino genoa samp atalanta calcio calcio123 pallone ferrari lamborghini vespa fiat panda giuseppe francesco giovanni antonio marco luca matteo andrea alessandro roberto stefano angelo paolo mario sara giulia chiara martina francesca valentina elisa federica laura anna maria mamma papa famiglia casa casa123 pizza pasta spaghetti nutella forzajuve forzamilan forzainter forzanapoli forzaroma bellissima bellissimo teamo amici amicizia felice sole luna stella stelle gatto cane micio pippo pluto topolino batman spiderman pokemon naruto minecraft fortnite ronaldo messi maradona totti del piero zidane internet computer cellulare telefono iphone samsung google facebook instagram tiktok whatsapp youtube netflix amazon test prova prova123 segreto segreta chiave pass pwd user utente nome cognome ciao1234 buongiorno buonasera salve benvenuto password2023 password2024 password2025 password2026 estate2024 inverno2024 primavera2024 autunno2024 qwerty123 qwerty1 abcd1234 abcdef abcdefg abc12345 admin123 root toor 666666 7777777 121212 112233 123321 696969 159753 147258 258369 q1w2e3 q1w2e3r4 iloveu love lovely sweet baby angel cookie flower summer winter spring autumn hunter killer ninja soccer hockey tennis basket golf guitar music dance happy lucky secret magic master123 guest default changeme letmein123 trustno welcome1 welcome123`.split(/\s+/);
+const WORDS=`acqua albero altare amico anello angelo animale aquila arancia arcobaleno argento aria armadio autunno azzurro bacio badia balcone ballo bambino banco barca basso bastone battello bello bianco bicicletta biscotto blu bocca bosco bottiglia braccio bronzo bruno buio burro cabina caffe calamita caldo calzino cammino campana campo candela cane cantina capanna cappello carota carta casa castello catena cavallo cena cenere chiave chiesa cielo ciliegia cinema cipolla citta coda collina colore coltello come conchiglia corda corona corrente cortile cosmo costa cotone cristallo cucchiaio cucina cuore danza delfino deserto destino dado diamante dolce domani dragone drago duna elefante erba estate faro farfalla felce ferro festa fiamma fiore fiume foglia fontana foresta formaggio fragola freddo fresco frutto fuoco fumo gabbiano galassia gallo gatto gelato gelso ghiaccio giardino giglio giorno giostra gioco giraffa girasole goccia gola gomma granchio grano grotta guanto guscio idea imbuto inchiostro incudine inverno isola lago lampada lampo lana lanterna latte legno lente leone lepre letto libro limone lince luce luna lupo macchina madre magia maglia mandorla mano mare margherita marmo martello matita mela melone mente miele minuto mirto molino montagna moto muro museo nave nebbia neve nido noce nodo notte nuvola oasi occhio oceano olio ombra onda orchidea orologio orso oro ortica ostrica ovest pagina palma pane panna papavero parco passo pasta penna pepe pera perla pesca pesce pettine piano piazza piede pietra pigna pino pioggia pirata pittore pizza planetario plastica poesia pomodoro ponte porta porto prato primavera prisma pulce quadro quercia radice ragno rame rana regina remo riccio rio riso rocca roccia rosa rosso rotta ruota sabbia sale salto sasso scala scarpa scia scoglio scudo sedia seme sentiero serpente sera seta sigillo sole sorriso spada specchio spiaggia spiga stalla stella strada tamburo tartaruga tasto tavolo tazza tegola tempesta tempo terra tetto tigre timone topo torre tramonto tromba tuono uccello uva valle vaso vela veliero vento verde vetro viaggio vigna viola vipera vulcano zaffiro zebra zenzero zolla zucca zucchero`.split(/\s+/).filter((w,i,a)=>w.length>=3&&a.indexOf(w)===i);
+const DICT=new Map();
+COMMON.forEach((w,i)=>{if(!DICT.has(w))DICT.set(w,{r:i,k:'pwd'})});
+WORDS.forEach((w,i)=>{if(!DICT.has(w))DICT.set(w,{r:COMMON.length+i,k:'word'})});
+const LEET={'4':'a','@':'a','8':'b','3':'e','1':'i','!':'i','0':'o','5':'s','$':'s','7':'t','+':'t','2':'z'};
+const KB=['1234567890','qwertyuiop','asdfghjkl','zxcvbnm'];
+
+/* ---------- motore di analisi ---------- */
+function caseBits(t){
+  if(!/[a-z]/i.test(t)||t===t.toLowerCase())return 0;
+  if(t===t.toUpperCase())return 1;
+  if(t[0]===t[0].toUpperCase()&&t.slice(1)===t.slice(1).toLowerCase())return 1;
+  return Math.log2(t.length)+1;
+}
+function analyze(pw){
+  const n=pw.length;if(!n)return null;
+  let card=0;
+  if(/[a-z]/.test(pw))card+=26;if(/[A-Z]/.test(pw))card+=26;if(/\d/.test(pw))card+=10;
+  if(/[ -\/:-@\[-`{-~]/.test(pw))card+=33;if(/[^\x00-\x7F]/.test(pw))card+=64;
+  if(!card)card=10;
+  const bb=Math.log2(card);
+  const low=pw.toLowerCase(),L=low.split(''),unl=L.map(c=>LEET[c]||c).join('');
+  const M=[];
+  // dizionario
+  for(let i=0;i<=n-3;i++)for(let j=i+2;j<n&&j-i<24;j++){
+    const sub=low.slice(i,j+1),tok=pw.slice(i,j+1);
+    const d=DICT.get(sub);
+    if(d)M.push({i,j,bits:Math.log2(d.r+2)+caseBits(tok),type:d.k,tok});
+    else{const u=unl.slice(i,j+1),d2=DICT.get(u);
+      if(d2&&u!==sub)M.push({i,j,bits:Math.log2(d2.r+2)+caseBits(tok)+1.5,type:'leet',tok});}
+  }
+  // sequenze
+  for(let i=0;i<n-2;i++){
+    const d=low.charCodeAt(i+1)-low.charCodeAt(i);
+    if(Math.abs(d)!==1||!/[a-z0-9]/.test(L[i]))continue;
+    let j=i+1;while(j+1<n&&low.charCodeAt(j+1)-low.charCodeAt(j)===d&&/[a-z0-9]/.test(L[j+1]))j++;
+    if(j-i>=2)M.push({i,j,bits:Math.log2(26)+Math.log2(j-i+1)+1,type:'seq',tok:pw.slice(i,j+1)});
+  }
+  // tastiera
+  for(let i=0;i<n-3;i++)for(const r of KB){
+    const idx=r.indexOf(L[i]);if(idx<0)continue;
+    for(const dir of[1,-1]){let j=i,k=idx;while(j+1<n&&r[k+dir]===L[j+1]){j++;k+=dir}
+      if(j-i>=3)M.push({i,j,bits:Math.log2(40)+Math.log2(j-i+1)+1,type:'kb',tok:pw.slice(i,j+1)});}
+  }
+  // ripetizioni
+  for(let i=0;i<n-2;i++){let j=i;while(j+1<n&&pw[j+1]===pw[i])j++;
+    if(j-i>=2)M.push({i,j,bits:4+Math.log2(j-i+1),type:'rep',tok:pw.slice(i,j+1)});}
+  for(let s=2;s<=4;s++)for(let i=0;i+2*s<=n;i++){
+    const ch=pw.substr(i,s);let c=1;while(pw.substr(i+c*s,s)===ch)c++;
+    if(c>=2)M.push({i,j:i+s*c-1,bits:s*bb+Math.log2(c)+1,type:'rep',tok:pw.substr(i,s*c)});}
+  // anni
+  const re=/(19|20)\d{2}/g;let m;
+  while((m=re.exec(pw)))M.push({i:m.index,j:m.index+3,bits:Math.log2(120)+1,type:'year',tok:m[0]});
+  // testo che sembra una parola (non presente nel dizionario): costa meno di caratteri casuali
+  const rt=/[A-Za-z]{4,}/g;let w;
+  while((w=rt.exec(pw))){const tok=w[0];
+    if(!/^[A-Za-z][a-z]*$/.test(tok)&&tok!==tok.toUpperCase())continue;
+    const v=(tok.match(/[aeiouAEIOU]/g)||[]).length;
+    if(v/tok.length<0.28)continue;
+    M.push({i:w.index,j:w.index+tok.length-1,bits:tok.length*3.3+caseBits(tok),type:'text',tok});}
+  // DP
+  const byEnd=Array.from({length:n},()=>[]);M.forEach(x=>byEnd[x.j].push(x));
+  const best=new Array(n+1).fill(Infinity),from=new Array(n+1);best[0]=0;
+  for(let k=1;k<=n;k++){
+    best[k]=best[k-1]+bb;from[k]={i:k-1,type:'brute'};
+    for(const x of byEnd[k-1]){const c=best[x.i]+x.bits;if(c<best[k]){best[k]=c;from[k]=x;}}
+  }
+  const segs=[];for(let k=n;k>0;){const f=from[k];segs.unshift(f);k=f.i}
+  return{bits:best[n],segs,card,len:n};
+}
+const LABELS=['Debolissima','Debole','Discreta','Forte','Fortissima'];
+const COLORS=['#ff453a','#ff9f0a','#ffd60a','#30d158','#5ee6ff'];
+const scoreOf=(bits,leak)=>leak>0?0:bits<28?0:bits<40?1:bits<56?2:bits<72?3:4;
+function fmtTime(sec){
+  if(!isFinite(sec)||sec>1e300)return'praticamente mai';
+  if(sec<1)return'istantaneo';
+  const u=[[60,'secondi'],[60,'minuti'],[24,'ore'],[30.44,'giorni'],[12,'mesi']];
+  let v=sec,name='secondi';
+  for(const[d,nm]of u){name=nm;if(v<d)return Math.max(1,Math.round(v))+' '+nm;v/=d;}
+  if(v<100)return Math.round(v)+' anni';
+  if(v<1000)return'secoli ('+Math.round(v)+' anni)';
+  if(v<1e6)return Math.round(v/1000)+' mila anni';
+  if(v<1e9)return Math.round(v/1e6)+' milioni di anni';
+  if(v<1e12)return Math.round(v/1e9)+' miliardi di anni';
+  return'più dell\'età dell\'universo';
+}
+const SCEN=[['Sito con limite di tentativi',1e2],['Database rubato, hash lento',1e4],['Database rubato, hash veloce (GPU)',1e10]];
+function issuesOf(a,pw,leak){
+  const out=[];const add=(t,l)=>out.push({t,l});
+  if(leak>0)add(`È comparsa <b>${leak.toLocaleString('it-IT')}</b> volte in leak noti: non usarla più.`,'g');
+  if(a.len<8)add('Troppo corta: sotto gli <b>8 caratteri</b>.','g');else if(a.len<12)add('Meglio almeno <b>12 caratteri</b>.','');
+  const seen=new Set();
+  a.segs.forEach(s=>{if(s.type==='brute'||seen.has(s.type+s.tok))return;seen.add(s.type+s.tok);const t=esc(s.tok);
+    if(s.type==='pwd')add(`«<b>${t}</b>» è una password usatissima: è tra le prime che si provano.`,'g');
+    else if(s.type==='word')add(`«<b>${t}</b>» è una parola comune: si trova nei dizionari.`,'');
+    else if(s.type==='text')add(`«<b>${t}</b>» assomiglia a una parola: le parole si indovinano più in fretta dei caratteri casuali.`,'');
+    else if(s.type==='leet')add(`«<b>${t}</b>» è una parola con sostituzioni prevedibili (@ per a, 0 per o…).`,'');
+    else if(s.type==='seq')add(`«<b>${t}</b>» è una sequenza ordinata.`,'');
+    else if(s.type==='kb')add(`«<b>${t}</b>» segue i tasti della tastiera.`,'');
+    else if(s.type==='rep')add(`«<b>${t}</b>» è una ripetizione.`,'');
+    else if(s.type==='year')add(`«<b>${t}</b>» sembra un anno: è un classico.`,'');});
+  if(/^\d+$/.test(pw))add('Contiene <b>solo numeri</b>.','g');
+  else if(/^[a-z]+$/.test(pw))add('Contiene <b>solo lettere minuscole</b>.','');
+  if(!out.length)add('Nessun punto debole evidente.','o');
+  return out;
+}
+
+/* ---------- leak (HIBP, k-anonymity) ---------- */
+async function sha1hex(s){
+  if(!crypto.subtle)throw new Error('no-subtle');
+  const b=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(s));
+  return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+async function leakCount(pw){
+  const h=await sha1hex(pw),p=h.slice(0,5),s=h.slice(5);
+  const r=await fetch('https://api.pwnedpasswords.com/range/'+p,{headers:{'Add-Padding':'true'}});
+  if(!r.ok)throw new Error('http');
+  for(const line of(await r.text()).split('\n')){const[x,c]=line.trim().split(':');if(x===s)return parseInt(c,10)||0;}
+  return 0;
+}
+
+/* ---------- generatore ---------- */
+function rnd(n){ // intero uniforme in [0,n)
+  const lim=Math.floor(0x100000000/n)*n,b=new Uint32Array(1);
+  do{crypto.getRandomValues(b)}while(b[0]>=lim);return b[0]%n;
+}
+const G={mode:'phrase',words:6,sep:'-',cap:true,num:true,len:18,lo:true,up:true,di:true,sy:true,cur:''};
+const SYM='!@#$%^&*()-_=+[]{};:,.?/';
+function genPhrase(){
+  const w=[];for(let i=0;i<G.words;i++){let x=WORDS[rnd(WORDS.length)];if(G.cap)x=x[0].toUpperCase()+x.slice(1);w.push(x);}
+  let s=w.join(G.sep);if(G.num)s+=G.sep+rnd(100);
+  const bits=G.words*Math.log2(WORDS.length)+(G.num?Math.log2(100):0);
+  return{pw:s,bits};
+}
+function genRandom(){
+  const sets=[];if(G.lo)sets.push('abcdefghijklmnopqrstuvwxyz');if(G.up)sets.push('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  if(G.di)sets.push('0123456789');if(G.sy)sets.push(SYM);
+  if(!sets.length){sets.push('abcdefghijklmnopqrstuvwxyz');}
+  const all=sets.join(''),chars=[];
+  sets.forEach(s=>chars.push(s[rnd(s.length)]));
+  while(chars.length<G.len)chars.push(all[rnd(all.length)]);
+  for(let i=chars.length-1;i>0;i--){const j=rnd(i+1);[chars[i],chars[j]]=[chars[j],chars[i]];}
+  return{pw:chars.join('').slice(0,G.len),bits:G.len*Math.log2(all.length)};
+}
+const quickPw=()=>{const o={...G};G.len=18;G.lo=G.up=G.di=G.sy=true;const r=genRandom().pw;Object.assign(G,o);return r};
+
+/* ---------- stato & util ---------- */
+const S={user:null,voci:[],analisi:[],leakOn:true,tab:'check'};
+try{S.leakOn=localStorage.getItem('sp_leak')!=='0'}catch(e){}
+let toastT;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2600);}
+async function copy(t,msg){
+  try{await navigator.clipboard.writeText(t);toast(msg||'Copiata. Appunti svuotati tra 30 s');
+    setTimeout(()=>navigator.clipboard.writeText(' ').catch(()=>{}),30000);}catch(e){toast('Copia non riuscita')}
+}
+const fmtDate=d=>new Date(d).toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'numeric'});
+const errIt=m=>{m=String(m||'');
+  if(/Invalid login/i.test(m))return'Email o password errate';
+  if(/already registered/i.test(m))return'Email già registrata';
+  if(/Password should be/i.test(m))return'Password troppo corta (min. 8 caratteri)';
+  if(/Email not confirmed/i.test(m))return'Conferma prima la tua email';
+  if(/rate limit/i.test(m))return'Troppi tentativi, riprova tra poco';
+  if(/valid email|invalid format/i.test(m))return'Email non valida';
+  return m||'Errore';};
+function segsHtml(score){return[0,1,2,3,4].map(i=>`<i class="${i<=score?'on':''}"></i>`).join('')}
+function ringBits(bits){return Math.min(bits,100)/100}
+
+/* ---------- navigazione ---------- */
+const TABS=[['check','Controllo','shield'],['gen','Generatore','wand'],['vault','Cassaforte','vault'],['hist','Cronologia','clock'],['prof','Profilo','user']];
+$('#tabbar').innerHTML=TABS.map(([k,l,i])=>`<button class="tab" data-act="tab" data-t="${k}">${IC[i]}<span>${l}</span></button>`).join('');
+function goTab(t){
+  S.tab=t;
+  TABS.forEach(([k])=>$('#v-'+k).classList.toggle('hide',k!==t));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.t===t));
+  if(t==='vault')renderVault();if(t==='hist')renderHist();if(t==='prof')renderProf();if(t==='gen')renderGen(true);
+  window.scrollTo({top:0});
+}
+
+/* ---------- CONTROLLO ---------- */
+let cTok=0,cTimer,cLeak=null,cA=null;
+function leakHtml(state,n){
+  if(state==='off')return`<div class="leak load">${IC.lock}<span>Verifica disattivata (modalità offline).</span></div>`;
+  if(state==='load')return`<div class="leak load"><div class="spin"></div><span>Controllo nei leak…</span></div>`;
+  if(state==='ok')return`<div class="leak ok">${IC.check}<span>Non trovata nei leak noti.</span></div>`;
+  if(state==='bad')return`<div class="leak bad">${IC.alert}<span>Trovata <b>${n.toLocaleString('it-IT')}</b> volte nei leak.</span></div>`;
+  return`<div class="leak err">${IC.alert}<span>Verifica non disponibile ora.</span></div>`;
+}
+function updateCheck(){
+  const pw=$('#c-in').value;
+  cA=analyze(pw);
+  const has=!!cA;
+  $('#c-res').classList.toggle('hide',!has);$('#c-more').classList.toggle('hide',!has);$('#c-empty').classList.toggle('hide',has);
+  if(!has){cLeak=null;return}
+  renderCheck();
+  clearTimeout(cTimer);const tok=++cTok;
+  if(!S.leakOn){cLeak=null;$('#c-leak').innerHTML=leakHtml('off');return}
+  $('#c-leak').innerHTML=leakHtml('load');
+  cTimer=setTimeout(async()=>{
+    try{const n=await leakCount(pw);if(tok!==cTok)return;cLeak=n;renderCheck();
+      $('#c-leak').innerHTML=n>0?leakHtml('bad',n):leakHtml('ok');}
+    catch(e){if(tok!==cTok)return;cLeak=null;$('#c-leak').innerHTML=leakHtml('err');}
+  },800);
+}
+function renderCheck(){
+  const pw=$('#c-in').value,a=cA;if(!a)return;
+  const sc=scoreOf(a.bits,cLeak),col=COLORS[sc];
+  $('#v-check').style.setProperty('--c',col);
+  $('#g-pr').style.strokeDashoffset=339.3*(1-ringBits(a.bits));
+  $('#g-bits').textContent=Math.round(a.bits);
+  $('#g-v').textContent=LABELS[sc];
+  $('#g-sub').textContent=a.len+' caratteri';
+  $('#g-segs').innerHTML=segsHtml(sc);
+  $('#c-times').innerHTML=SCEN.map(([n,r])=>`<div class="trow"><span>${n}</span><b>${fmtTime(Math.pow(2,a.bits-1)/r)}</b></div>`).join('');
+  $('#c-issues').innerHTML=issuesOf(a,pw,cLeak).map(i=>`<li class="${i.l}">${i.t}</li>`).join('');
+}
+
+/* ---------- GENERATORE ---------- */
+function renderGen(fresh){
+  if(fresh||!G.cur)newGen();
+  const sw=(id,l,v)=>`<label class="sw"><span>${l}</span><input type="checkbox" data-g="${id}" ${v?'checked':''}><i class="tg"></i></label>`;
+  $('#g-opts').innerHTML=G.mode==='phrase'?`
+    <h3>Opzioni</h3>
+    <div class="row sp"><span>Parole</span><b id="o-w">${G.words}</b></div>
+    <input type="range" min="3" max="10" value="${G.words}" data-g="words">
+    <label class="l">Separatore</label>
+    <div class="seg2" style="margin:0">${['-','.','_',' ',''].map(s=>`<button class="${G.sep===s?'on':''}" data-act="g-sep" data-s="${s}">${s===' '?'spazio':s===''?'nessuno':s}</button>`).join('')}</div>
+    ${sw('cap','Iniziali maiuscole',G.cap)}${sw('num','Numero finale',G.num)}`:`
+    <h3>Opzioni</h3>
+    <div class="row sp"><span>Lunghezza</span><b id="o-l">${G.len}</b></div>
+    <input type="range" min="8" max="48" value="${G.len}" data-g="len">
+    ${sw('lo','Minuscole',G.lo)}${sw('up','Maiuscole',G.up)}${sw('di','Numeri',G.di)}${sw('sy','Simboli',G.sy)}`;
+}
+function newGen(){
+  const r=G.mode==='phrase'?genPhrase():genRandom();
+  G.cur=r.pw;G.curBits=r.bits;
+  $('#g-out').textContent=r.pw;
+  const sc=scoreOf(r.bits,0);
+  $('#g-ent').textContent='Entropia ≈ '+Math.round(r.bits)+' bit';
+  const l=$('#g-lab');l.textContent=LABELS[sc];l.style.color=COLORS[sc];
+}
+
+/* ---------- CASSAFORTE ---------- */
+function vaultStats(){
+  const cnt={};S.voci.forEach(v=>cnt[v.password]=(cnt[v.password]||0)+1);
+  let weak=0,dup=0,leak=0;
+  S.voci.forEach(v=>{const a=analyze(v.password);if(scoreOf(a.bits,0)<=1)weak++;if(cnt[v.password]>1)dup++;if(v.trovata_nei_leak===true)leak++;});
+  return{weak,dup,leak,cnt};
+}
+function renderVault(){
+  const q=($('#v-q').value||'').toLowerCase().trim();
+  const st=vaultStats();
+  $('#v-chips').innerHTML=`<div class="glass chip"><b>${S.voci.length}</b>Salvate</div><div class="glass chip w"><b>${st.weak}</b>Deboli</div><div class="glass chip d"><b>${st.dup}</b>Duplicate</div><div class="glass chip l"><b>${st.leak}</b>Nei leak</div>`;
+  const list=S.voci.filter(v=>!q||[v.etichetta,v.username,v.url].some(x=>(x||'').toLowerCase().includes(q)));
+  $('#b-leakall').classList.toggle('hide',!S.voci.length);
+  if(!list.length){$('#v-list').innerHTML=`<div class="empty">${IC.vault}<div>${S.voci.length?'Nessun risultato':'La cassaforte è vuota.<br>Tocca + per aggiungere una password.'}</div></div>`;return}
+  $('#v-list').innerHTML=list.map(v=>{
+    const a=analyze(v.password),sc=scoreOf(a.bits,v.trovata_nei_leak===true?1:0);
+    const shown=S.shown?.has(v.id);
+    return`<div class="glass item" data-id="${v.id}">
+      <div class="row sp"><div class="row" style="min-width:0"><span class="dot" style="color:${COLORS[sc]}"></span><div style="min-width:0"><div class="t">${esc(v.etichetta)}</div>${v.username?`<div class="muted small" style="overflow:hidden;text-overflow:ellipsis">${esc(v.username)}</div>`:''}</div></div>
+      <div class="row" style="gap:6px">${v.trovata_nei_leak===true?'<span class="tag">LEAK</span>':''}${st.cnt[v.password]>1?'<span class="tag y">DUPLICATA</span>':''}</div></div>
+      <div class="row sp" style="margin-top:8px"><div class="pw">${shown?esc(v.password):'••••••••••••'}</div>
+        <div class="row" style="gap:0;flex:none">
+          <button class="ib" data-act="show-voce" data-id="${v.id}">${shown?IC.eyeoff:IC.eye}</button>
+          <button class="ib" data-act="copy-voce" data-id="${v.id}">${IC.copy}</button>
+          <button class="ib" data-act="edit-voce" data-id="${v.id}">${IC.edit}</button></div></div>
+    </div>`}).join('');
+}
+function openSheet(v,prefill){
+  const d=v||prefill||{};
+  $('#sheet-root').innerHTML=`<div class="ov" data-act="sheet-bg"><div class="glass sheet">
+    <div class="grab"></div>
+    <div class="row sp"><h1 style="margin:0;font-size:24px">${v?'Modifica':'Nuova password'}</h1><button class="ib" data-act="close-sheet">${IC.x}</button></div>
+    <label class="l">Etichetta</label><div class="field"><input id="s-et" maxlength="100" placeholder="Es. Instagram" value="${esc(d.etichetta||'')}"></div>
+    <label class="l">Username / email</label><div class="field"><input id="s-us" maxlength="200" autocapitalize="none" value="${esc(d.username||'')}"></div>
+    <label class="l">Sito</label><div class="field"><input id="s-url" maxlength="500" autocapitalize="none" placeholder="https://" value="${esc(d.url||'')}"></div>
+    <label class="l">Password</label>
+    <div class="field mono"><input id="s-pw" type="text" maxlength="500" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value="${esc(d.password||'')}">
+      <button class="ib" data-act="s-gen">${IC.wand}</button></div>
+    <div class="segs" id="s-segs"></div><div class="muted small" id="s-lab" style="margin:6px 4px 0"></div>
+    <label class="l">Note</label><div class="field" style="height:auto;padding:10px 6px 10px 16px"><textarea id="s-no" rows="2" maxlength="1000" style="resize:none">${esc(d.note||'')}</textarea></div>
+    <div id="s-err" class="err"></div>
+    <div class="row" style="margin-top:8px">${v?`<button class="btn dng" data-act="del-voce" data-id="${v.id}">${IC.trash}</button>`:''}<button class="btn pri" style="flex:1" id="s-save" data-act="save-voce" data-id="${v?v.id:''}">Salva</button></div>
+  </div></div>`;
+  sheetMeter();
+}
+function sheetMeter(){
+  const p=$('#s-pw')?.value||'';if(!$('#s-segs'))return;
+  if(!p){$('#s-segs').innerHTML=segsHtml(-1);$('#s-lab').textContent='';return}
+  const a=analyze(p),sc=scoreOf(a.bits,0);
+  $('#s-segs').style.setProperty('--c',COLORS[sc]);$('#s-segs').innerHTML=segsHtml(sc);
+  $('#s-lab').textContent=LABELS[sc]+' · '+Math.round(a.bits)+' bit';
+}
+async function saveVoce(id){
+  const et=$('#s-et').value.trim(),pw=$('#s-pw').value;
+  if(!et||!pw){$('#s-err').textContent='Servono almeno etichetta e password';return}
+  const btn=$('#s-save');btn.disabled=true;
+  const a=analyze(pw);let leak=null;
+  if(S.leakOn){try{leak=(await leakCount(pw))>0}catch(e){}}
+  const row={etichetta:et,username:$('#s-us').value.trim()||null,url:$('#s-url').value.trim()||null,password:pw,note:$('#s-no').value.trim()||null,
+    punteggio:scoreOf(a.bits,leak?1:0),entropia_bit:+a.bits.toFixed(2),trovata_nei_leak:leak};
+  const r=id?await sb.from('voci').update(row).eq('id',id):await sb.from('voci').insert(row);
+  if(r.error){$('#s-err').textContent=errIt(r.error.message);btn.disabled=false;return}
+  closeSheet();await loadAll();renderVault();toast('Salvata');
+}
+const closeSheet=()=>{$('#sheet-root').innerHTML=''};
+
+/* ---------- CRONOLOGIA ---------- */
+function renderHist(){
+  const items=S.analisi;
+  if(items.length<2)$('#h-chart').innerHTML=`<div class="muted small">Salva almeno due analisi per vedere l'andamento.</div>`;
+  else{
+    const d=items.slice(0,30).reverse(),W=480,H=150,mx=Math.max(80,...d.map(x=>+x.entropia_bit));
+    const pts=d.map((x,i)=>[i/(d.length-1)*(W-20)+10,H-14-(+x.entropia_bit/mx)*(H-30)]);
+    const path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+    $('#h-chart').innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="gr" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6aa4ff" stop-opacity=".45"/><stop offset="1" stop-color="#6aa4ff" stop-opacity="0"/></linearGradient></defs>
+      <path d="${path} L${pts[pts.length-1][0]} ${H-6} L${pts[0][0]} ${H-6}Z" fill="url(#gr)"/><path d="${path}" fill="none" stroke="#8fb4ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      ${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${COLORS[d[i].punteggio]}"/>`).join('')}</svg>`;
+  }
+  $('#h-list').innerHTML=items.length?items.map(x=>`<div class="hi"><span class="dot" style="color:${COLORS[x.punteggio]}"></span>
+    <div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.etichetta||'Senza etichetta')}</div>
+    <div class="muted small">${LABELS[x.punteggio]} · ${Math.round(x.entropia_bit)} bit · ${fmtDate(x.creato_il)}${x.trovata_nei_leak?' · nei leak':''}</div></div>
+    <button class="ib" data-act="del-analisi" data-id="${x.id}">${IC.trash}</button></div>`).join(''):`<div class="empty">${IC.clock}<div>Nessuna analisi salvata.</div></div>`;
+}
+
+/* ---------- PROFILO ---------- */
+function renderProf(){$('#p-mail').textContent=S.user?.email||'';$('#p-leak').checked=S.leakOn;}
+
+/* ---------- dati ---------- */
+async function loadAll(){
+  const[v,a]=await Promise.all([
+    sb.from('voci').select('*').order('creato_il',{ascending:false}),
+    sb.from('analisi').select('*').order('creato_il',{ascending:false}).limit(200)]);
+  if(v.error||a.error){toast('Errore di caricamento');return}
+  S.voci=v.data;S.analisi=a.data;
+}
+
+/* ---------- AUTH ---------- */
+let aMode='login';
+function setAuthMode(m){
+  aMode=m;
+  document.querySelectorAll('[data-act=auth-mode]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('#a-go').textContent=m==='login'?'Accedi':'Crea account';
+  $('#a-pass').autocomplete=m==='login'?'current-password':'new-password';
+  $('#a-meter').classList.toggle('hide',m==='login');
+  $('#a-forgot').classList.toggle('hide',m!=='login');
+  $('#a-err').textContent='';
+}
+function authMeter(){
+  const p=$('#a-pass').value;if(aMode!=='register')return;
+  const a=p?analyze(p):null,sc=a?scoreOf(a.bits,0):-1;
+  $('#a-meter').style.setProperty('--c',COLORS[Math.max(sc,0)]);$('#a-meter').innerHTML=segsHtml(sc);
+}
+async function authGo(){
+  if(!sb){$('#a-err').textContent='Server non raggiungibile da qui. Usa "Continua senza account".';return}
+  const email=$('#a-email').value.trim(),pw=$('#a-pass').value,er=$('#a-err');er.className='err';er.textContent='';
+  if(!email||!pw){er.textContent='Inserisci email e password';return}
+  const b=$('#a-go');b.disabled=true;
+  if(aMode==='login'){
+    const{error}=await sb.auth.signInWithPassword({email,password:pw});
+    if(error){er.textContent=errIt(error.message);b.disabled=false;return}
+  }else{
+    if(pw.length<8){er.textContent='Password troppo corta (min. 8 caratteri)';b.disabled=false;return}
+    const{data,error}=await sb.auth.signUp({email,password:pw});
+    if(error){er.textContent=errIt(error.message);b.disabled=false;return}
+    if(!data.session){er.className='err msg';er.textContent='Account creato. Controlla la tua email per confermare.';b.disabled=false;return}
+  }
+  b.disabled=false;
+}
+async function forgot(){
+  if(!sb){$('#a-err').textContent='Server non raggiungibile da qui.';return}
+  const email=$('#a-email').value.trim(),er=$('#a-err');er.className='err';
+  if(!email){er.textContent='Scrivi prima la tua email';return}
+  const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});
+  if(error){er.textContent=errIt(error.message);return}
+  er.className='err msg';er.textContent='Ti abbiamo inviato un link per reimpostarla.';
+}
+function showRecovery(){
+  $('#sheet-root').innerHTML=`<div class="ov"><div class="glass sheet"><div class="grab"></div><h1 style="margin:0 0 8px;font-size:24px">Nuova password</h1>
+    <div class="field"><input id="r-pw" type="password" autocomplete="new-password" placeholder="Min. 8 caratteri"></div><div id="r-err" class="err"></div>
+    <button class="btn pri full" data-act="recover-go" style="margin-top:8px">Salva</button></div></div>`;
+}
+async function onSession(session){
+  S.user=session?.user||null;
+  $('#auth').classList.toggle('hide',!!S.user);$('#app').classList.toggle('hide',!S.user);
+  if(S.user){document.querySelectorAll('.tab').forEach(b=>b.classList.remove('hide'));await loadAll();goTab(S.tab);}
+  else{$('#a-pass').value='';}
+}
+
+/* ---------- eventi ---------- */
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const act=el.dataset.act,id=el.dataset.id;
+  if(act==='sheet-bg'){if(e.target===el)closeSheet();return}
+  if(act==='tab')goTab(el.dataset.t);
+  else if(act==='auth-mode')setAuthMode(el.dataset.m);
+  else if(act==='auth-go')authGo();
+  else if(act==='forgot')forgot();
+  else if(act==='toggle-pw'){const i=$('#'+el.dataset.target);const h=i.type==='password';i.type=h?'text':'password';el.innerHTML=h?IC.eyeoff:IC.eye;}
+  else if(act==='c-clear'){$('#c-in').value='';updateCheck();$('#c-in').focus()}
+  else if(act==='offline')enterOffline();
+  else if(act==='c-to-vault'){if(!S.user){toast('Accedi per salvare');return}openSheet(null,{etichetta:$('#c-label').value,password:$('#c-in').value});}
+  else if(act==='c-to-hist'){
+    if(!cA)return;if(!S.user){toast('Accedi per salvare');return}const sc=scoreOf(cA.bits,cLeak);
+    // i problemi citano parti della password: per non salvarla, teniamo solo la categoria
+    const safe=cA.segs.filter(s=>s.type!=='brute').map(s=>s.type);
+    if(cA.len<8)safe.push('corta');if(cLeak>0)safe.push('leak');
+    const{error}=await sb.from('analisi').insert({etichetta:$('#c-label').value.trim()||null,punteggio:sc,entropia_bit:+cA.bits.toFixed(2),problemi:[...new Set(safe)],trovata_nei_leak:cLeak==null?null:cLeak>0});
+    if(error)toast(errIt(error.message));else{toast('Analisi salvata');await loadAll();}
+  }
+  else if(act==='g-mode'){G.mode=el.dataset.m;document.querySelectorAll('[data-act=g-mode]').forEach(b=>b.classList.toggle('on',b===el));renderGen(true)}
+  else if(act==='g-new')newGen();
+  else if(act==='g-copy')copy(G.cur);
+  else if(act==='g-check'){goTab('check');$('#c-in').value=G.cur;updateCheck()}
+  else if(act==='g-sep'){G.sep=el.dataset.s;renderGen();newGen()}
+  else if(act==='new-voce')openSheet();
+  else if(act==='edit-voce')openSheet(S.voci.find(v=>v.id===id));
+  else if(act==='show-voce'){S.shown=S.shown||new Set();S.shown.has(id)?S.shown.delete(id):S.shown.add(id);renderVault()}
+  else if(act==='copy-voce')copy(S.voci.find(v=>v.id===id).password);
+  else if(act==='close-sheet')closeSheet();
+  else if(act==='s-gen'){$('#s-pw').value=quickPw();sheetMeter()}
+  else if(act==='save-voce')saveVoce(id);
+  else if(act==='del-voce'){if(!confirm('Eliminare questa password?'))return;
+    const{error}=await sb.from('voci').delete().eq('id',id);if(error){toast(errIt(error.message));return}
+    closeSheet();await loadAll();renderVault();toast('Eliminata')}
+  else if(act==='del-analisi'){await sb.from('analisi').delete().eq('id',id);await loadAll();renderHist()}
+  else if(act==='leak-all'){
+    if(!S.leakOn){toast('Attiva prima la verifica leak nel Profilo');return}
+    el.disabled=true;el.textContent='Controllo…';let bad=0,fail=0;
+    for(const v of S.voci){try{const n=await leakCount(v.password);const f=n>0;if(f)bad++;
+      if(f!==v.trovata_nei_leak)await sb.from('voci').update({trovata_nei_leak:f}).eq('id',v.id);}catch(x){fail++}
+      await new Promise(r=>setTimeout(r,150));}
+    el.disabled=false;el.textContent='Controlla leak di tutte';await loadAll();renderVault();
+    toast(fail?`Alcune non controllate (${fail})`:bad?`${bad} password nei leak`:'Nessuna password nei leak');
+  }
+  else if(act==='change-pw'){
+    const p=$('#p-new').value;if(p.length<8){toast('Minimo 8 caratteri');return}
+    const{error}=await sb.auth.updateUser({password:p});if(error)toast(errIt(error.message));else{$('#p-new').value='';toast('Password aggiornata')}
+  }
+  else if(act==='logout')await sb.auth.signOut();
+  else if(act==='wipe'){
+    if(!confirm('Eliminare TUTTE le password salvate e la cronologia? Non si può annullare.'))return;
+    const a=await sb.from('voci').delete().eq('user_id',S.user.id),b=await sb.from('analisi').delete().eq('user_id',S.user.id);
+    if(a.error||b.error){toast('Errore durante l\'eliminazione');return}
+    await loadAll();toast('Dati eliminati');
+  }
+  else if(act==='recover-go'){
+    const p=$('#r-pw').value;if(p.length<8){$('#r-err').textContent='Minimo 8 caratteri';return}
+    const{error}=await sb.auth.updateUser({password:p});if(error){$('#r-err').textContent=errIt(error.message);return}
+    closeSheet();toast('Password aggiornata');
+  }
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='c-in')updateCheck();
+  else if(t.id==='a-pass')authMeter();
+  else if(t.id==='v-q')renderVault();
+  else if(t.id==='s-pw')sheetMeter();
+  else if(t.dataset?.g==='words'){G.words=+t.value;$('#o-w').textContent=G.words;newGen()}
+  else if(t.dataset?.g==='len'){G.len=+t.value;$('#o-l').textContent=G.len;newGen()}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='p-leak'){S.leakOn=t.checked;try{localStorage.setItem('sp_leak',t.checked?'1':'0')}catch(x){}toast(t.checked?'Verifica leak attiva':'Modalità offline')}
+  else if(t.dataset?.g&&t.type==='checkbox'){G[t.dataset.g]=t.checked;if(G.mode==='random'&&!(G.lo||G.up||G.di||G.sy)){G.lo=true;renderGen()}newGen()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='a-pass'||e.target.id==='a-email'))authGo();if(e.key==='Escape')closeSheet()});
+
+/* ---------- avvio ---------- */
+function enterOffline(){
+  S.user=null;$('#auth').classList.add('hide');$('#app').classList.remove('hide');
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('hide',!['check','gen'].includes(b.dataset.t)));
+  goTab('check');
+}
+setAuthMode('login');
+if(sb){
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==='PASSWORD_RECOVERY'){onSession(session).then(showRecovery);return}
+    if(ev==='SIGNED_IN'&&session?.user?.id&&S.user?.id===session.user.id)return;
+    if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(()=>onSession(session),0);
+  });
+}else{
+  const n=$('#a-note');n.classList.remove('hide');
+  n.textContent='In questa anteprima il collegamento al server è bloccato. Controllo e generatore funzionano; per gli account apri il file in Safari o Chrome, o pubblicalo online.';
+}
+window.__sp={analyze,scoreOf,genPhrase,genRandom,WORDS}; // solo per i test in console
+</script>
+</body>
+</html>
