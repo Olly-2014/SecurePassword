@@ -200,8 +200,55 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .comp span{font-size:11px;color:var(--tx2)}
 .prog{height:6px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;margin:12px 0 4px}
 .prog i{display:block;height:100%;border-radius:6px;background:var(--c)}
+/* v6: blocco con PIN */
+.lock{display:none;position:fixed;inset:0;z-index:120;padding:calc(20px + var(--safe-t)) 20px calc(20px + var(--safe-b));
+  background:rgba(4,6,14,.4);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);overflow-y:auto;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html.locked .lock,html.cover .lock,html.pinui .lock{display:flex}
+html.pinui:not(.locked):not(.cover) .lock{animation:lkin .2s ease;background:rgba(4,6,14,.72)}
+@keyframes lkin{from{opacity:0}to{opacity:1}}
+html.locked,html.locked body,html.cover,html.cover body,html.pinui,html.pinui body{overflow:hidden}
+html.locked #app,html.locked #auth,html.locked #sheet-root,html.cover #app,html.cover #auth,html.cover #sheet-root{visibility:hidden}
+.lk-in{width:100%;max-width:330px;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
+.lk-logo{width:64px;height:64px;border-radius:15px;overflow:hidden;margin-bottom:16px;box-shadow:0 8px 28px rgba(0,0,0,.4)}
+.lk-logo img{width:100%;height:100%;display:block}
+.lk-in h2{margin:0;font-size:24px;font-weight:650;letter-spacing:-.015em}
+.lk-sub{margin:6px 0 24px;min-height:20px;color:var(--tx2);font-size:15px}
+.lk-dots{display:flex;gap:20px;height:16px;margin-bottom:6px}
+.lk-dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(255,255,255,.78);transition:background .12s,transform .12s}
+.lk-dots i.on{background:#fff;transform:scale(1.1)}
+.lk-dots.shake{animation:lkshake .42s}
+@keyframes lkshake{0%,100%{transform:none}20%{transform:translateX(-12px)}40%{transform:translateX(10px)}60%{transform:translateX(-8px)}80%{transform:translateX(5px)}}
+.lk-err{min-height:22px;margin:10px 0 18px;color:#ff6961;font-size:14px;line-height:1.35}
+.lk-pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px 22px;justify-content:center}
+.lk-pad button,.lk-pad span{width:76px;height:76px}
+.lk-pad button{border-radius:50%;display:grid;place-items:center;font-size:32px;font-weight:400;color:#fff;background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.3);touch-action:manipulation;transition:background .12s,transform .08s}
+.lk-pad button:active{background:rgba(255,255,255,.3);transform:scale(.94)}
+.lk-pad .lk-del{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--tx2)}
+.lk-pad .lk-del svg{width:30px;height:30px}
+.lk-foot{margin-top:20px;min-height:42px}
+html.cover:not(.locked) .lk-in>:not(.lk-logo){visibility:hidden}
+@media (max-height:720px){.lk-pad{grid-template-columns:repeat(3,66px);gap:10px 18px}.lk-pad button,.lk-pad span{width:66px;height:66px}.lk-pad button{font-size:28px}.lk-sub{margin-bottom:14px}.lk-err{margin:6px 0 10px}.lk-logo{width:52px;height:52px;margin-bottom:10px}.lk-foot{margin-top:10px}}
+@media (max-height:600px){.lk-logo{display:none}.lk-pad{grid-template-columns:repeat(3,58px);gap:8px 16px}.lk-pad button,.lk-pad span{width:58px;height:58px}.lk-pad button{font-size:25px}.lk-foot{margin-top:4px}}
+@media (orientation:landscape) and (max-height:520px){
+  .lk-in{max-width:640px;display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr repeat(6,auto) 1fr;column-gap:56px;text-align:left;justify-items:start}
+  .lk-logo{grid-column:1;grid-row:2;display:block;width:46px;height:46px;margin-bottom:8px}
+  .lk-in h2{grid-column:1;grid-row:3}.lk-sub{grid-column:1;grid-row:4;margin:4px 0 12px}
+  .lk-dots{grid-column:1;grid-row:5;margin:0}.lk-err{grid-column:1;grid-row:6;margin:8px 0 4px}
+  .lk-foot{grid-column:1;grid-row:7;margin-top:4px}
+  .lk-pad{grid-column:2;grid-row:1/9;align-self:center}
+}
+.pin-ic{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;margin:0 auto;background:rgba(10,132,255,.2);color:#8fc3ff}
+.pin-ic svg{width:30px;height:30px}
+.tag.ok{background:rgba(48,209,88,.16);color:#30d158}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<script>
+// se c'è un PIN, la schermata di blocco compare subito, prima di mostrare qualsiasi altra cosa
+try{if(localStorage.getItem('sp_pin'))document.documentElement.classList.add('locked')}catch(e){}
+// sicurezza: se lo script principale non parte, il blocco non resta incollato allo schermo
+setTimeout(function(){if(!window.__spReady)document.documentElement.classList.remove('locked')},10000);
+</script>
 </head>
 <body>
 <div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
@@ -333,6 +380,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
       <button class="btn pri full" style="margin-top:14px" data-act="show-auth">Accedi o registrati</button>
     </div>
     <div id="p-cards">
+    <div class="glass card hide" id="p-pin"></div>
     <div class="glass card"><h3>Cambia password account</h3>
       <div class="field"><input id="p-new" type="password" autocomplete="new-password" placeholder="Nuova password (min. 8)"></div>
       <button class="btn full" style="margin-top:12px" data-act="change-pw">Aggiorna</button>
@@ -349,6 +397,24 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 </div>
 
 <div id="sheet-root"></div>
+
+<!-- BLOCCO CON PIN -->
+<div id="lock" class="lock" role="dialog" aria-modal="true" aria-labelledby="lk-t">
+  <div class="lk-in">
+    <div class="lk-logo" id="lk-logo"></div>
+    <h2 id="lk-t">Inserisci il PIN</h2>
+    <div class="lk-sub" id="lk-s"></div>
+    <div class="lk-dots" id="lk-dots" role="img" aria-label="0 di 4 cifre inserite"><i></i><i></i><i></i><i></i></div>
+    <div class="lk-err" id="lk-err" role="alert"></div>
+    <div class="lk-pad" id="lk-pad">
+      <button data-lk="1" aria-label="1">1</button><button data-lk="2" aria-label="2">2</button><button data-lk="3" aria-label="3">3</button>
+      <button data-lk="4" aria-label="4">4</button><button data-lk="5" aria-label="5">5</button><button data-lk="6" aria-label="6">6</button>
+      <button data-lk="7" aria-label="7">7</button><button data-lk="8" aria-label="8">8</button><button data-lk="9" aria-label="9">9</button>
+      <span></span><button data-lk="0" aria-label="0">0</button><button class="lk-del" data-lk="del" aria-label="Cancella"></button>
+    </div>
+    <div class="lk-foot"><button class="link" id="lk-alt" data-lk="alt"></button></div>
+  </div>
+</div>
 
 <script type="module">
 const SB_URL='https://hjmsahohhfwpdvuuwsvf.supabase.co';
@@ -393,11 +459,13 @@ const IC={
   alert:P('<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18v.01"/>'),
   refresh:P('<path d="M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5"/>'),
   edit:P('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>'),
-  lock:P('<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/>')
+  lock:P('<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/>'),
+  back:P('<path d="M21 5H9l-6 7 6 7h12a1 1 0 001-1V6a1 1 0 00-1-1z"/><path d="M13 9.5l5 5M18 9.5l-5 5"/>')
 };
 {const ic=document.querySelector('link[rel=apple-touch-icon]');$('#logo').innerHTML=ic?`<img alt="" src="${ic.href}">`:IC.shield.replace('<svg','<svg style="color:#9cc2ff"');}
 $('#ic-refresh').innerHTML=IC.refresh;$('#ic-copy').innerHTML=IC.copy;$('#ic-shield').innerHTML=IC.shield;$('#ic-search').innerHTML=IC.search;
 $('#c-x').innerHTML=IC.x;
+$('#lk-logo').innerHTML=$('#logo').innerHTML;$('#lk-pad .lk-del').innerHTML=IC.back;
 document.querySelector('.fab').innerHTML=IC.plus;
 document.querySelectorAll('[data-act=toggle-pw]').forEach(b=>b.innerHTML=IC.eye);
 
@@ -771,7 +839,7 @@ function renderHist(){
 }
 
 /* ---------- PROFILO ---------- */
-function renderProf(){const g=!S.user;$('#p-guest').classList.toggle('hide',!g);$('#p-cards').classList.toggle('hide',g);$('#p-mail').textContent=g?'Non hai effettuato l\'accesso':S.user.email;$('#p-leak').checked=S.leakOn;}
+function renderProf(){const g=!S.user;$('#p-guest').classList.toggle('hide',!g);$('#p-cards').classList.toggle('hide',g);$('#p-mail').textContent=g?'Non hai effettuato l\'accesso':S.user.email;$('#p-leak').checked=S.leakOn;renderPin();}
 
 /* ---------- dati ---------- */
 async function loadAll(){
@@ -858,8 +926,204 @@ async function onSession(session){
   if(prev!==cur){S.voci=[];S.analisi=[];S.shown=new Set();closeSheet();const q=$('#v-q');if(q)q.value=''}   // mai mostrare dati di un altro utente
   if(prev&&!cur){['#c-in','#c-label','#p-new'].forEach(s=>{const e=$(s);if(e)e.value=''});updateCheck()}    // uscendo, via anche la password in prova
   $('#auth').classList.toggle('hide',!!S.user);$('#app').classList.toggle('hide',!S.user);
-  if(S.user){document.querySelectorAll('.tab').forEach(b=>b.classList.remove('hide'));updateAcct();await loadAll();goTab(S.tab);}
+  if(S.user){document.querySelectorAll('.tab').forEach(b=>b.classList.remove('hide'));updateAcct();await loadAll();goTab(S.tab);pinAfterLogin();}
   else{$('#a-pass').value='';}
+}
+
+/* ---------- blocco con PIN ---------- */
+// Il PIN è un blocco dello schermo di questo dispositivo, non una cifratura: resta solo qui (come impronta, mai in chiaro) e non va mai su Supabase.
+const PIN_KEY='sp_pin',PIN_ASK='sp_pin_ask',PIN_TRY='sp_pin_try',PIN_DLY='sp_pin_dly',PIN_MAX=5,PIN_ITER=120000;
+const HTML=document.documentElement;
+const CAN_PIN=!!(window.crypto&&crypto.subtle&&crypto.getRandomValues&&window.TextEncoder);
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+const b64=u=>btoa(String.fromCharCode(...u));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function pinRec(){
+  const r=store.get(PIN_KEY);if(!r)return null;
+  try{const o=JSON.parse(r);return o&&typeof o.s==='string'&&typeof o.h==='string'&&o.i>0?o:null}catch(e){return null}
+}
+async function pinHash(pin,salt,iter){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},k,256));
+}
+async function pinMake(pin,uid){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  return JSON.stringify({v:1,s:b64(salt),h:b64(await pinHash(pin,salt,PIN_ITER)),i:PIN_ITER,u:uid||''});
+}
+async function pinCheck(pin){
+  const r=pinRec();if(!r)return false;
+  const h=await pinHash(pin,unb64(r.s),r.i),e=unb64(r.h);
+  if(h.length!==e.length)return false;
+  let d=0;for(let i=0;i<h.length;i++)d|=h[i]^e[i];
+  return d===0;
+}
+const pinDelay=()=>{const v=store.get(PIN_DLY);return v==='0'?0:v==='300'?300:30};      // secondi fuori dall'app prima di richiedere il PIN
+const pinRemove=()=>{[PIN_KEY,PIN_TRY,PIN_DLY].forEach(k=>store.del(k))};              // toglie il blocco (resta "non chiedermelo più")
+const pinReset=()=>{[PIN_KEY,PIN_TRY,PIN_DLY,PIN_ASK].forEach(k=>store.del(k))};        // via tutto: uscita dall'account, PIN dimenticato
+let noteKeep=false;
+
+// esce dall'account anche se il server non risponde (rete assente): la libreria in quel caso lascia la sessione in memoria
+async function appSignOut(){
+  pinReset();
+  try{if(sb)await Promise.race([sb.auth.signOut(),new Promise(r=>setTimeout(r,5000))])}catch(e){}
+  try{localStorage.removeItem(SB_STORE)}catch(e){}
+  await onSession(null);
+}
+async function pinWipe(msg){
+  lkHide();
+  await appSignOut();
+  if(msg){noteKeep=true;showNote(msg);toast(msg)}
+}
+
+// schermata del PIN: modi "unlock" (blocco vero), "setup"/"confirm" (nuovo PIN), "verify" (PIN attuale prima di cambiarlo o toglierlo)
+const lk={mode:null,buf:'',busy:false,first:'',done:null,sub:'',forgot:0};
+function lkPaint(){
+  const d=$('#lk-dots');[...d.children].forEach((i,n)=>i.classList.toggle('on',n<lk.buf.length));
+  d.setAttribute('aria-label',lk.buf.length+' di 4 cifre inserite');
+}
+function lkMsg(t,bad=true){const e=$('#lk-err');e.textContent=t||'';e.style.color=bad?'':'var(--tx2)'}
+function lkTexts(){
+  const T={
+    unlock:['Inserisci il PIN','Sblocca SecurePassword','PIN dimenticato?'],
+    setup:['Scegli un PIN','Quattro cifre da ricordare','Annulla'],
+    confirm:['Conferma il PIN','Reinserisci le stesse quattro cifre','Annulla'],
+    verify:['PIN attuale',lk.sub,'Annulla']
+  }[lk.mode];
+  $('#lk-t').textContent=T[0];$('#lk-s').textContent=T[1];$('#lk-alt').textContent=T[2];
+}
+function lkShow(mode,done,sub){
+  Object.assign(lk,{mode,buf:'',busy:false,first:'',done:done||null,sub:sub||'',forgot:0});
+  HTML.classList.remove('cover');
+  HTML.classList.toggle('locked',mode==='unlock');
+  HTML.classList.toggle('pinui',mode!=='unlock');
+  const a=document.activeElement;if(a&&a.blur)a.blur();
+  lkTexts();lkPaint();lkMsg('');
+}
+function lkHide(){
+  Object.assign(lk,{mode:null,buf:'',busy:false,first:'',done:null,forgot:0});
+  HTML.classList.remove('locked','pinui','cover');
+}
+function lkBad(t){
+  lkMsg(t);
+  const d=$('#lk-dots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');
+  setTimeout(()=>{lk.buf='';lk.busy=false;lkPaint()},420);
+}
+function lkPress(k){
+  if(!lk.mode||lk.busy)return;
+  if(lk.forgot){lk.forgot=0;lkTexts();lkMsg('')}
+  if(k==='del'){lk.buf=lk.buf.slice(0,-1);lkPaint();return}
+  if(lk.buf.length>=4)return;
+  lk.buf+=k;lkPaint();lkMsg('');
+  if(lk.buf.length===4){lk.busy=true;setTimeout(lkEnter,90)}       // il quarto pallino si vede un attimo prima del controllo
+}
+async function lkEnter(){
+  const pin=lk.buf,mode=lk.mode;
+  if(!mode||pin.length!==4){lk.busy=false;return}
+  try{
+    if(mode==='setup'){lk.first=pin;lk.mode='confirm';lk.buf='';lk.busy=false;lkTexts();lkPaint();return}
+    if(mode==='confirm'){
+      if(pin!==lk.first){lk.first='';lk.mode='setup';lkTexts();lkBad('I PIN non coincidono: riprova');return}
+      const rec=await pinMake(pin,S.user&&S.user.id);
+      store.set(PIN_KEY,rec);
+      if(store.get(PIN_KEY)!==rec)throw new Error('memoria del browser non disponibile');      // es. navigazione privata che blocca il salvataggio
+      store.del(PIN_TRY);store.set(PIN_ASK,'1');
+      const cb=lk.done;lkHide();toast('PIN attivato');if(cb)cb();return;
+    }
+    if(!pinRec()){const cb=lk.done;lkHide();if(cb)cb();return}        // il PIN non c'è più (tolto da un'altra scheda): niente da chiedere
+    if(await pinCheck(pin)){store.del(PIN_TRY);const cb=lk.done;lkHide();if(cb)cb();return}
+    const n=(+store.get(PIN_TRY)||0)+1;store.set(PIN_TRY,String(n));    // il conteggio resta anche se si ricarica la pagina
+    if(n>=PIN_MAX){await pinWipe('Troppi PIN sbagliati: accedi di nuovo con email e password.');return}
+    lkBad(n===PIN_MAX-1?'PIN errato. Ultimo tentativo.':'PIN errato. Restano '+(PIN_MAX-n)+' tentativi.');
+  }catch(e){
+    lkBad(mode==='confirm'?'Non riesco a salvare il PIN su questa pagina.':'Verifica non riuscita su questa pagina.');
+  }
+}
+function lkAlt(){
+  if(lk.mode!=='unlock'){lkHide();return}
+  if(!lk.forgot){
+    lk.forgot=1;$('#lk-alt').textContent='Sì, esci dall\'account';
+    lkMsg('Per sbloccare devi uscire e rifare l\'accesso con email e password. Le tue password restano salvate.',false);
+    return;
+  }
+  pinWipe('PIN tolto: accedi di nuovo con email e password.');
+}
+$('#lock').addEventListener('click',e=>{
+  const b=e.target.closest('[data-lk]');if(!b)return;
+  b.dataset.lk==='alt'?lkAlt():lkPress(b.dataset.lk);
+});
+document.addEventListener('keydown',e=>{        // da tastiera (computer): cifre, Backspace, Esc
+  if(!lk.mode||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(/^[0-9]$/.test(e.key))lkPress(e.key);
+  else if(e.key==='Backspace'||e.key==='Delete')lkPress('del');
+  else if(e.key==='Escape'){if(lk.mode!=='unlock')lkHide()}
+  else return;
+  e.preventDefault();e.stopImmediatePropagation();
+},true);
+
+// app lasciata in secondo piano: subito una copertura (così l'anteprima del selettore app non mostra le password); al ritorno blocco se è passato abbastanza tempo
+let lkAwayAt=0;
+function lkLeave(){
+  if(!pinRec()||HTML.classList.contains('locked'))return;
+  if(!lkAwayAt)lkAwayAt=Date.now();
+  HTML.classList.add('cover');
+}
+function lkBack(){
+  const t=lkAwayAt;lkAwayAt=0;
+  if(!pinRec()||HTML.classList.contains('locked')){HTML.classList.remove('cover');return}
+  if(!t||Date.now()-t>=pinDelay()*1000)lkShow('unlock');else HTML.classList.remove('cover');
+}
+document.addEventListener('visibilitychange',()=>{document.hidden?lkLeave():lkBack()});
+window.addEventListener('pagehide',lkLeave);
+window.addEventListener('pageshow',e=>{if(e.persisted)lkBack()});
+
+function initLock(){
+  if(!store.get(PIN_KEY)){HTML.classList.remove('locked');return}
+  let ok=!!pinRec();
+  if(ok)try{ok=!!localStorage.getItem(SB_STORE)}catch(e){ok=false}  // senza account collegato il PIN non ha senso
+  if(!ok){
+    const bad=!pinRec();
+    pinReset();
+    if(bad)try{localStorage.removeItem(SB_STORE)}catch(e){}         // record illeggibile: per sicurezza si riparte dal login
+    HTML.classList.remove('locked');return;
+  }
+  lkShow('unlock');
+}
+function pinAfterLogin(){
+  const r=pinRec();
+  if(r&&r.u&&S.user&&r.u!==S.user.id){pinReset();lkHide()}         // PIN fatto per un altro account: non vale
+  if(!pinRec())setTimeout(pinOffer,700);
+}
+// proposta al primo accesso su questo dispositivo (una sola volta; poi si trova in Account)
+function pinOffer(){
+  if(!CAN_PIN||!S.user||S.guest||pinRec()||store.get(PIN_ASK)||lk.mode||HTML.classList.contains('locked'))return;
+  if($('#sheet-root').firstElementChild)return;                     // c'è già un altro pannello aperto: richiedo alla prossima apertura
+  store.set(PIN_ASK,'1');
+  $('#sheet-root').innerHTML=`<div class="ov" data-act="sheet-bg"><div class="glass sheet" style="text-align:center">
+    <div class="grab"></div>
+    <div class="pin-ic">${IC.lock}</div>
+    <h1 style="margin:14px 0 8px;font-size:24px">Vuoi proteggere l'app con un PIN di 4 cifre?</h1>
+    <p class="muted" style="margin:0 6px 18px;font-size:15px;line-height:1.45">Te lo chiederà ogni volta che ricarichi la pagina o riapri l'app dalla Home, così solo tu vedi le tue password. Resta solo su questo dispositivo e puoi cambiarlo o toglierlo da Account.</p>
+    <button class="btn pri full" data-act="pin-set">Imposta PIN</button>
+    <button class="btn full" style="margin-top:10px" data-act="close-sheet">Non ora</button>
+  </div></div>`;
+}
+function renderPin(){
+  const c=$('#p-pin');if(!c)return;
+  const show=CAN_PIN&&!!S.user;
+  c.classList.toggle('hide',!show);if(!show)return;
+  c.innerHTML=pinRec()
+    ?`<h3>Blocco con PIN <span class="tag ok" style="margin-left:6px;text-transform:none;letter-spacing:0">Attivo</span></h3>
+      <div class="muted small" style="margin:0 4px 12px">Se chiudi e riapri l'app ti chiede sempre il PIN. Se la lasci solo in secondo piano, te lo chiede:</div>
+      <div class="seg2">${[[0,'Subito'],[30,'Dopo 30 s'],[300,'Dopo 5 min']].map(([v,l])=>`<button class="${pinDelay()===v?'on':''}" data-act="pin-dly" data-v="${v}">${l}</button>`).join('')}</div>
+      <button class="btn full" data-act="pin-change">Cambia PIN</button>
+      <button class="btn dng full" style="margin-top:10px" data-act="pin-off">Rimuovi PIN</button>`
+    :`<h3>Blocco con PIN</h3>
+      <div class="muted" style="font-size:15px;line-height:1.45">Scegli un PIN di 4 cifre: ti verrà chiesto quando ricarichi la pagina o riapri l'app dalla Home. Resta solo su questo dispositivo.</div>
+      <button class="btn pri full" style="margin-top:14px" data-act="pin-set">Imposta PIN</button>`;
 }
 
 /* ---------- eventi ---------- */
@@ -916,7 +1180,11 @@ document.addEventListener('click',async e=>{
     const p=$('#p-new').value;if(p.length<8){toast('Minimo 8 caratteri');return}
     const{error}=await sb.auth.updateUser({password:p});if(error)toast(errIt(error.message));else{$('#p-new').value='';toast('Password aggiornata')}
   }
-  else if(act==='logout')await sb.auth.signOut();
+  else if(act==='logout')await appSignOut();
+  else if(act==='pin-set'){closeSheet();lkShow('setup',renderPin)}
+  else if(act==='pin-change')lkShow('verify',()=>lkShow('setup',renderPin),'Inserisci il PIN che usi ora');
+  else if(act==='pin-off')lkShow('verify',()=>{pinRemove();renderPin();toast('PIN rimosso')},'Serve per togliere il blocco');
+  else if(act==='pin-dly'){store.set(PIN_DLY,String(+el.dataset.v));renderPin()}
   else if(act==='wipe'){
     if(!confirm('Eliminare TUTTE le password salvate e la cronologia? Non si può annullare.'))return;
     const a=await sb.from('voci').delete().eq('user_id',S.user.id),b=await sb.from('analisi').delete().eq('user_id',S.user.id);
@@ -952,6 +1220,7 @@ function enterOffline(){
   updateAcct();goTab('check');
 }
 const SB_STORE='sb-'+SB_URL.split('//')[1].split('.')[0]+'-auth-token';   // dove la libreria tiene la sessione
+window.__spReady=true;initLock();
 function setBoot(on){const b=$('#a-boot'),c=$('#auth .card');if(b)b.classList.toggle('hide',!on);if(c)c.classList.toggle('hide',on)}
 function showNote(t){const n=$('#a-note');n.textContent=t;n.classList.remove('hide')}
 setAuthMode('login');
@@ -970,10 +1239,11 @@ sbReady.then(ok=>{
     showNote('Non riesco a collegarmi al server (rete assente o anteprima con rete bloccata). Controllo e generatore funzionano lo stesso; per gli account riprova con la connessione attiva.');
     return;
   }
-  if(FRAMED)showNote(PREVIEW_NOTE);else $('#a-note').classList.add('hide');
+  if(FRAMED)showNote(PREVIEW_NOTE);else if(!noteKeep)$('#a-note').classList.add('hide');
   sb.auth.onAuthStateChange((ev,session)=>{
     // niente chiamate a Supabase dentro questa funzione: si rimanda con setTimeout per evitare blocchi della libreria
-    if(ev==='PASSWORD_RECOVERY'){setTimeout(()=>onSession(session).then(showRecovery),0);return}
+    if(ev==='PASSWORD_RECOVERY'){pinReset();lkHide();setTimeout(()=>onSession(session).then(showRecovery),0);return}
+    if(ev==='SIGNED_OUT'){pinReset();lkHide()}      // uscita (anche da un'altra scheda o sessione scaduta): il PIN non serve più
     if(ev==='SIGNED_IN'&&session?.user?.id&&S.user?.id===session.user.id)return;
     if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(()=>onSession(session),0);
   });
